@@ -421,6 +421,37 @@ describe("chengfeng-videocut CLI", () => {
       .toContain("校对字幕");
   });
 
+  it("returns subtitle timings derived from the transcript and edit list", async () => {
+    const { projectDir, projectsDir } = await fixture();
+    await registerFixture(projectDir, projectsDir);
+    const prepare = captureIo();
+    expect(await runCli([
+      "project", "prepare", projectDir,
+      "--duration", "3",
+      "--projects-dir", projectsDir,
+      "--json",
+    ], { io: prepare.io }), prepare.stderr.join(" | ")).toBe(0);
+    const capture = captureIo();
+
+    const code = await runCli([
+      "subtitle", "build", projectDir,
+      "--projects-dir", projectsDir,
+      "--json",
+    ], { io: capture.io });
+    const payload = JSON.parse(capture.stdout[0]);
+
+    expect(code, capture.stderr.join(" | ")).toBe(0);
+    expect(payload).toMatchObject({
+      command: "subtitle.build",
+      data: {
+        cueCount: 1,
+        timings: [
+          expect.objectContaining({ cueId: expect.any(String), start: 0, end: 2, orphaned: false }),
+        ],
+      },
+    });
+  });
+
   it("writes cuts through the Core and returns the new revision", async () => {
     const { root, projectDir, projectsDir } = await fixture();
     await registerFixture(projectDir, projectsDir);

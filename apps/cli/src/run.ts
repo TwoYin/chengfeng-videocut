@@ -1212,6 +1212,10 @@ export async function runCli(
         dryRun: parsed.dryRun,
         revision: writtenRevision ?? state.revision,
         cueCount: document?.cues.length ?? 0,
+        // The cut owns time.  Clients that need an interchange format such as
+        // SRT must receive the Runtime-computed values, rather than re-ASR the
+        // already-cut media and create a competing timeline.
+        timings,
         // Screens the cut broke — always the exact list, never "may be stale".
         stale: document ? subtitleStaleness(document, words, editList?.value ?? null) : [],
         tooFast: timings.filter((timing) => timing.tooFast && !timing.orphaned)
